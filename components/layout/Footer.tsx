@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { MapPin, Clock, Phone, Mail, Globe, Heart, MessageCircle } from "lucide-react";
+import { MapPin, Clock, Phone, Mail, Globe, Heart } from "lucide-react";
 
 export default function Footer() {
   return (
@@ -84,7 +84,6 @@ export default function Footer() {
                 {[
                   { icon: Globe, href: "#", label: "Website" },
                   { icon: Heart, href: "#", label: "Instagram" },
-                  { icon: MessageCircle, href: "#", label: "WhatsApp" },
                 ].map((social) => (
                   <a
                     key={social.label}
