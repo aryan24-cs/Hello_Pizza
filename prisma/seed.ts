@@ -19,8 +19,7 @@ async function main() {
         data: {
           name: 'Admin',
           email: 'admin@hellopizza.com',
-          password: hashedPassword,
-          role: 'ADMIN',
+          passwordHash: hashedPassword,
         },
       });
       console.log('Admin user created.');

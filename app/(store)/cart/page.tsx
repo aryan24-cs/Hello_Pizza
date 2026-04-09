@@ -354,9 +354,11 @@ export default function CartPage() {
                         <motion.button
                           onClick={() => {
                             useCartStore.getState().addItem({
-                              ...rec,
-                              description: "",
-                              categoryId: "upsell",
+                              id: `${rec.id}-${Date.now()}`,
+                              menuItemId: rec.id,
+                              name: rec.name,
+                              price: rec.price,
+                              imageUrl: rec.imageUrl,
                               totalPrice: rec.price,
                               quantity: 1,
                             });

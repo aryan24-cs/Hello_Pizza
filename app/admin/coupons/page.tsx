@@ -16,12 +16,12 @@ import {
   Percent,
 } from "lucide-react";
 
-const MOCK_COUPONS = [
+const MOCK_COUPONS: Coupon[] = [
   {
     id: "1",
     code: "HELLO20",
     description: "20% off on all orders",
-    discountType: "PERCENTAGE" as const,
+    discountType: "PERCENTAGE",
     discountValue: 20,
     maxDiscount: 150,
     minimumOrder: 299,
@@ -35,7 +35,7 @@ const MOCK_COUPONS = [
     id: "2",
     code: "FIRST50",
     description: "₹50 off on first order",
-    discountType: "FIXED" as const,
+    discountType: "FIXED",
     discountValue: 50,
     maxDiscount: null,
     minimumOrder: 199,
@@ -49,7 +49,7 @@ const MOCK_COUPONS = [
     id: "3",
     code: "WEEKEND30",
     description: "30% off on weekends",
-    discountType: "PERCENTAGE" as const,
+    discountType: "PERCENTAGE",
     discountValue: 30,
     maxDiscount: 200,
     minimumOrder: 499,
@@ -61,11 +61,25 @@ const MOCK_COUPONS = [
   },
 ];
 
-type Coupon = typeof MOCK_COUPONS[number];
+export interface Coupon {
+  id: string;
+  code: string;
+  description: string;
+  discountType: "PERCENTAGE" | "FIXED";
+  discountValue: number;
+  maxDiscount: number | null;
+  minimumOrder: number;
+  usageLimit: number;
+  usageCount: number;
+  isActive: boolean;
+  validFrom: string;
+  validUntil: string;
+}
+
 type EditCoupon = Partial<Coupon> & { isNew?: boolean };
 
 export default function CouponsPage() {
-  const [coupons, setCoupons] = useState(MOCK_COUPONS);
+  const [coupons, setCoupons] = useState<Coupon[]>(MOCK_COUPONS);
   const [editCoupon, setEditCoupon] = useState<EditCoupon | null>(null);
   const [saving, setSaving] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -109,7 +123,7 @@ export default function CouponsPage() {
           isActive: true,
           validFrom: editCoupon.validFrom || "",
           validUntil: editCoupon.validUntil || "",
-        },
+        } as Coupon,
       ]);
     } else {
       setCoupons((prev) =>
