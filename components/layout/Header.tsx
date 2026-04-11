@@ -55,6 +55,7 @@ export default function Header() {
             <button
               className="lg:hidden p-2 -ml-2 rounded-lg hover:bg-warm-100 transition-colors cursor-pointer"
               onClick={() => setMobileMenuOpen(true)}
+              suppressHydrationWarning={true}
             >
               <MenuIcon className="w-5 h-5 text-warm-700" />
             </button>
@@ -135,7 +136,10 @@ export default function Header() {
             </div>
 
             {/* Mobile search icon */}
-            <button className="md:hidden p-2 rounded-lg hover:bg-warm-100 transition-colors cursor-pointer">
+            <button 
+              className="md:hidden p-2 rounded-lg hover:bg-warm-100 transition-colors cursor-pointer"
+              suppressHydrationWarning={true}
+            >
               <Search className="w-5 h-5 text-warm-600" />
             </button>
 
@@ -191,6 +195,7 @@ export default function Header() {
                 <button
                   onClick={() => setMobileMenuOpen(false)}
                   className="p-2 -mr-2 rounded-lg hover:bg-warm-100 transition-colors cursor-pointer"
+                  suppressHydrationWarning={true}
                 >
                   <X className="w-5 h-5 text-warm-500" />
                 </button>

@@ -73,12 +73,53 @@ export default function CheckoutPage() {
     if (!validate()) return;
     setIsSubmitting(true);
 
-    // Simulate order placement
-    await new Promise((r) => setTimeout(r, 2000));
+    try {
+      const orderPayload = {
+        customerName: name,
+        customerPhone: phone,
+        customerEmail: email,
+        orderType: orderType === "delivery" ? "DELIVERY" : "PICKUP",
+        deliveryAddress: orderType === "delivery" ? address : null,
+        deliveryInstructions: instructions,
+        items: items.map(item => ({
+          menuItemId: item.menuItemId,
+          itemName: item.name,
+          variantName: item.variant?.name,
+          basePrice: item.price,
+          variantPrice: item.variant?.price || 0,
+          addonsPrice: item.addOns?.reduce((a, b) => a + b.price, 0) || 0,
+          quantity: item.quantity,
+          addOns: item.addOns?.map(add => ({
+            addonName: add.name,
+            addonPrice: add.price,
+            quantity: 1
+          })) || []
+        }))
+      };
 
-    const orderNumber = `ORD-${Date.now().toString().slice(-8)}`;
-    clearCart();
-    router.push(`/order-confirmed?order=${orderNumber}`);
+      const res = await fetch("/api/orders", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(orderPayload)
+      });
+
+      if (!res.ok) {
+        throw new Error("Failed to place order");
+      }
+
+      const responseData = await res.json();
+      const orderNumber = responseData.orderNumber;
+      
+      clearCart();
+      router.push(`/order-confirmed?order=${orderNumber}`);
+    } catch (error) {
+      console.error(error);
+      setIsSubmitting(false);
+      // In a real app we might show a toast error here
+      alert("Something went wrong while placing your order. Please try again.");
+    }
   };
 
   return (

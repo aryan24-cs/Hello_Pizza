@@ -1,11 +1,11 @@
 "use client";
 
 import Image from "next/image";
-import { motion, useMotionValue, useTransform, useSpring } from "framer-motion";
-import { Plus, Minus, Star, Pizza } from "lucide-react";
+import { motion } from "framer-motion";
+import { Plus, Minus, Star, Pizza, Info, Clock, Flame } from "lucide-react";
 import VegBadge from "./VegBadge";
 import { useCartStore, type CartItem } from "@/store/cart";
-import { useState, useRef } from "react";
+import { useState, useEffect } from "react";
 
 export interface MenuItemData {
   id: string;
@@ -17,6 +17,8 @@ export interface MenuItemData {
   isBestSeller?: boolean;
   hasVariants?: boolean;
   categoryId?: string;
+  preparationTime?: string;
+  spiciness?: "mild" | "medium" | "hot";
 }
 
 interface MenuItemCardProps {
@@ -27,10 +29,15 @@ interface MenuItemCardProps {
 export default function MenuItemCard({ item, onCustomize }: MenuItemCardProps) {
   const { items, addItem, updateQuantity, removeItem } = useCartStore();
   const [justAdded, setJustAdded] = useState(false);
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   // Find all cart items for this menu item
   const cartItems = items.filter((ci) => ci.menuItemId === item.id);
-  const totalQty = cartItems.reduce((sum, ci) => sum + ci.quantity, 0);
+  const totalQty = isMounted ? cartItems.reduce((sum, ci) => sum + ci.quantity, 0) : 0;
 
   const handleAdd = () => {
     if (item.hasVariants && onCustomize) {
@@ -72,154 +79,104 @@ export default function MenuItemCard({ item, onCustomize }: MenuItemCardProps) {
     }
   };
 
-  const cardRef = useRef<HTMLDivElement>(null);
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
-
-  const mouseXSpring = useSpring(x);
-  const mouseYSpring = useSpring(y);
-
-  const rotateX = useTransform(mouseYSpring, [-0.5, 0.5], ["10deg", "-10deg"]);
-  const rotateY = useTransform(mouseXSpring, [-0.5, 0.5], ["-10deg", "10deg"]);
-
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!cardRef.current) return;
-    const rect = cardRef.current.getBoundingClientRect();
-    const width = rect.width;
-    const height = rect.height;
-    const mouseX = e.clientX - rect.left;
-    const mouseY = e.clientY - rect.top;
-    const xPct = (mouseX / width) - 0.5;
-    const yPct = (mouseY / height) - 0.5;
-    x.set(xPct);
-    y.set(yPct);
-  };
-
-  const handleMouseLeave = () => {
-    x.set(0);
-    y.set(0);
-  };
-
   return (
-    <motion.div
-      ref={cardRef}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
-      className="group bg-gradient-to-b from-white to-warm-50/80 rounded-2xl overflow-hidden border border-white flex flex-col h-full backdrop-blur-sm relative"
-      style={{ 
-        boxShadow: "var(--shadow-card)",
-        rotateX,
-        rotateY,
-        transformStyle: "preserve-3d"
-      }}
-      whileHover={{
-        y: -6,
-        boxShadow: "var(--shadow-card-hover)",
-      }}
-      transition={{ duration: 0.4, ease: [0.25, 1, 0.5, 1] }}
-    >
-      {/* Subtle border glow on hover */}
-      <div className="absolute inset-0 border border-primary/0 group-hover:border-primary/10 rounded-2xl transition-colors duration-500 z-10 pointer-events-none" />
-      {/* Image */}
-      <div 
-        className="relative aspect-[4/3] overflow-hidden bg-warm-100"
-        style={{ transform: "translateZ(50px)" }}
-      >
+    <div className="bg-white rounded-2xl overflow-hidden border border-warm-200 flex flex-col h-full shadow-sm hover:shadow-md transition-all duration-300">
+      {/* Image Container */}
+      <div className="relative aspect-[4/3] bg-warm-100">
         {item.imageUrl ? (
           <Image
             src={item.imageUrl}
             alt={item.name}
             fill
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-            className="object-cover transition-all duration-700 ease-[cubic-bezier(0.25,1,0.5,1)] group-hover:scale-110 group-hover:-rotate-2"
+            className="object-cover"
           />
         ) : (
-          <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-warm-100 to-warm-200 text-warm-300">
+          <div className="w-full h-full flex items-center justify-center text-warm-300">
             <Pizza className="w-12 h-12" strokeWidth={1.5} />
           </div>
         )}
 
-        {/* Best Seller Badge */}
-        {item.isBestSeller && (
-          <div className="absolute top-3 right-3 bg-accent-orange text-white px-2.5 py-1 rounded-full text-xs font-semibold flex items-center gap-1 shadow-md">
-            <Star className="w-3 h-3 fill-current" />
-            Best Seller
-          </div>
-        )}
-      </div>
-
-      {/* Content */}
-      <div 
-        className="p-4 flex flex-col flex-grow"
-        style={{ transform: "translateZ(30px)" }}
-      >
-        {/* Veg badge + Name */}
-        <div className="flex items-start gap-2 mb-1">
+        {/* Badges */}
+        <div className="absolute top-3 left-3 flex flex-col gap-2">
           <VegBadge isVeg={item.isVeg} size="sm" />
-          <h3 className="font-semibold text-warm-800 text-base leading-tight line-clamp-1 -mt-0.5">
-            {item.name}
-          </h3>
-        </div>
-
-        {/* Description */}
-        {item.description && (
-          <p className="text-sm text-warm-500 line-clamp-2 mt-1 min-h-[2.5rem] leading-relaxed">
-            {item.description}
-          </p>
-        )}
-
-        {/* Price + Add Button */}
-        <div className="flex items-center justify-between mt-auto pt-4">
-          <span className="text-lg font-bold text-warm-800">₹{item.price}</span>
-
-          {totalQty === 0 ? (
-            <motion.button
-              onClick={handleAdd}
-              className="relative overflow-hidden flex justify-center items-center gap-1.5 bg-primary text-white px-5 py-2.5 rounded-xl text-sm font-semibold cursor-pointer transition-all hover:shadow-[var(--shadow-button-hover)]"
-              style={{ boxShadow: "var(--shadow-button)" }}
-              whileTap={{ scale: 0.92 }}
-              whileHover={{ y: -2 }}
-              animate={
-                justAdded
-                  ? { scale: [1, 1.15, 1], backgroundColor: ["#e31837", "#22c55e", "#e31837"] }
-                  : {}
-              }
-              transition={{ duration: 0.35 }}
-              suppressHydrationWarning={true}
-            >
-              <Plus className="w-4 h-4" strokeWidth={2.5} />
-              ADD
-            </motion.button>
-          ) : (
-            <div className="flex items-center bg-primary/5 border border-primary/20 rounded-xl overflow-hidden">
-              <motion.button
-                onClick={handleDecrement}
-                className="w-9 h-9 flex items-center justify-center text-primary hover:bg-primary/10 transition-colors cursor-pointer"
-                whileTap={{ scale: 0.9 }}
-                suppressHydrationWarning={true}
-              >
-                <Minus className="w-4 h-4" strokeWidth={2.5} />
-              </motion.button>
-              <motion.span
-                key={totalQty}
-                initial={{ scale: 0.5 }}
-                animate={{ scale: 1 }}
-                className="w-8 text-center font-semibold text-primary text-sm"
-              >
-                {totalQty}
-              </motion.span>
-              <motion.button
-                onClick={handleIncrement}
-                className="w-9 h-9 flex items-center justify-center text-primary hover:bg-primary/10 transition-colors cursor-pointer"
-                whileTap={{ scale: 0.9 }}
-                suppressHydrationWarning={true}
-              >
-                <Plus className="w-4 h-4" strokeWidth={2.5} />
-              </motion.button>
+          {item.isBestSeller && (
+            <div className="bg-amber-500 text-white px-2 py-1 rounded-lg text-[10px] font-bold shadow-sm">
+              Bestseller
             </div>
           )}
         </div>
       </div>
-    </motion.div>
+
+      {/* Content */}
+      <div className="p-4 flex flex-col flex-grow">
+        <div className="flex justify-between items-start gap-2 mb-1">
+          <h3 className="font-bold text-warm-900 text-lg leading-tight line-clamp-1">
+            {item.name}
+          </h3>
+          <Info className="w-4 h-4 text-warm-300 cursor-help flex-shrink-0 mt-1" />
+        </div>
+
+        {item.description && (
+          <p className="text-xs text-warm-500 line-clamp-2 mb-3 h-8 leading-snug">
+            {item.description}
+          </p>
+        )}
+
+        {/* Item Info Tags */}
+        <div className="flex flex-wrap gap-3 mb-4">
+          <div className="flex items-center gap-1 text-warm-400">
+            <Clock className="w-3.5 h-3.5" />
+            <span className="text-[10px] font-bold">15-20m</span>
+          </div>
+          {item.spiciness !== "mild" && (
+            <div className={`flex items-center gap-1 ${item.spiciness === "hot" ? "text-primary" : "text-amber-600"}`}>
+              <Flame className="w-3.5 h-3.5" />
+              <span className="text-[10px] font-bold uppercase">{item.spiciness || "med"}</span>
+            </div>
+          )}
+          <div className="flex items-center gap-1 text-warm-400">
+            <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+            <span className="text-[10px] font-bold">4.8</span>
+          </div>
+        </div>
+
+        {/* Price + Action */}
+        <div className="flex items-center justify-between mt-auto pt-4 border-t border-warm-100">
+          <span className="text-xl font-black text-warm-900">₹{item.price}</span>
+
+          {totalQty === 0 ? (
+            <button
+              onClick={handleAdd}
+              className="bg-primary text-white px-6 py-2 rounded-xl text-xs font-bold hover:shadow-lg active:scale-95 transition-all cursor-pointer"
+              suppressHydrationWarning={true}
+            >
+              ADD
+            </button>
+          ) : (
+            <div className="flex items-center bg-warm-100 rounded-xl p-1" suppressHydrationWarning={true}>
+              <button
+                onClick={handleDecrement}
+                className="w-8 h-8 flex items-center justify-center text-warm-600 active:scale-90 cursor-pointer"
+                suppressHydrationWarning={true}
+              >
+                <Minus className="w-3.5 h-3.5" strokeWidth={3} />
+              </button>
+              <span className="w-6 text-center text-sm font-black text-warm-900" suppressHydrationWarning={true}>
+                {totalQty}
+              </span>
+              <button
+                onClick={handleIncrement}
+                className="w-8 h-8 flex items-center justify-center text-warm-600 active:scale-90 cursor-pointer"
+                suppressHydrationWarning={true}
+              >
+                <Plus className="w-3.5 h-3.5" strokeWidth={3} />
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }
+

@@ -1,9 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { signOut } from "next-auth/react";
+import { usePathname, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   LayoutDashboard,
@@ -15,31 +14,82 @@ import {
   ChevronLeft,
   Menu as MenuIcon,
   X,
+  Image as ImageIcon,
+  Users,
+  Layers,
+  Puzzle,
 } from "lucide-react";
+import { useAdminStore } from "@/store/admin";
+import AdminToasts from "@/components/admin/Toast";
 
 const NAV_ITEMS = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
   { href: "/admin/orders", label: "Orders", icon: ShoppingBag },
-  { href: "/admin/menu", label: "Menu", icon: UtensilsCrossed },
+  { href: "/admin/menu", label: "Menu Items", icon: UtensilsCrossed },
+  { href: "/admin/categories", label: "Categories", icon: Layers },
+  { href: "/admin/addons", label: "Add-ons", icon: Puzzle },
+  { href: "/admin/hero", label: "Hero CMS", icon: ImageIcon },
+  { href: "/admin/staff", label: "Staff", icon: Users },
   { href: "/admin/coupons", label: "Coupons", icon: Tag },
   { href: "/admin/settings", label: "Settings", icon: Settings },
 ];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const { admin, loading, checkSession, logout } = useAdminStore();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+
+  // Check auth on mount
+  useEffect(() => {
+    if (pathname !== "/admin/login") {
+      checkSession();
+    }
+  }, [pathname, checkSession]);
 
   // Don't show layout on login page
   if (pathname === "/admin/login") {
     return <>{children}</>;
   }
 
+  // Loading state
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-warm-50 flex items-center justify-center">
+        <div className="flex flex-col items-center gap-4">
+          <div className="w-10 h-10 border-3 border-primary border-t-transparent rounded-full animate-spin" />
+          <p className="text-warm-500 text-sm font-medium">Loading dashboard...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Redirect to login if not authenticated
+  if (!admin) {
+    if (typeof window !== "undefined") {
+      router.push("/admin/login");
+    }
+    return (
+      <div className="min-h-screen bg-warm-50 flex items-center justify-center">
+        <div className="flex flex-col items-center gap-4">
+          <div className="w-10 h-10 border-3 border-primary border-t-transparent rounded-full animate-spin" />
+          <p className="text-warm-500 text-sm font-medium">Redirecting...</p>
+        </div>
+      </div>
+    );
+  }
+
+  const currentPage = NAV_ITEMS.find((item) => item.href === pathname)?.label || "Dashboard";
+
   return (
     <div className="min-h-screen bg-warm-50 flex">
+      {/* Toast notifications */}
+      <AdminToasts />
+
       {/* Desktop Sidebar */}
       <aside
-        className={`hidden lg:flex flex-col bg-white border-r border-warm-200/60 transition-all duration-300 ${
+        className={`hidden lg:flex flex-col bg-white border-r border-warm-200/60 transition-all duration-300 sticky top-0 h-screen ${
           collapsed ? "w-[72px]" : "w-64"
         }`}
       >
@@ -63,7 +113,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </div>
 
         {/* Nav */}
-        <nav className="flex-1 p-3 space-y-1">
+        <nav className="flex-1 p-3 space-y-0.5 overflow-y-auto">
           {NAV_ITEMS.map((item) => {
             const isActive = pathname === item.href;
             return (
@@ -93,10 +143,16 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           })}
         </nav>
 
-        {/* Sign Out */}
-        <div className="p-3 border-t border-warm-200/50">
+        {/* Admin Info + Sign Out */}
+        <div className="p-3 border-t border-warm-200/50 space-y-2">
+          {!collapsed && (
+            <div className="px-3 py-2">
+              <p className="text-xs font-semibold text-warm-900 truncate">{admin.name}</p>
+              <p className="text-[10px] text-warm-500 truncate">{admin.email}</p>
+            </div>
+          )}
           <button
-            onClick={() => signOut({ callbackUrl: "/admin/login" })}
+            onClick={logout}
             className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-warm-500 hover:bg-red-50 hover:text-red-600 transition-colors cursor-pointer ${
               collapsed ? "justify-center" : ""
             }`}
@@ -115,7 +171,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-black/50 z-50 lg:hidden"
+              className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 lg:hidden"
               onClick={() => setSidebarOpen(false)}
             />
             <motion.aside
@@ -123,7 +179,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               animate={{ x: 0 }}
               exit={{ x: "-100%" }}
               transition={{ type: "spring", damping: 25, stiffness: 300 }}
-              className="fixed top-0 left-0 bottom-0 w-64 bg-white z-[60] lg:hidden flex flex-col"
+              className="fixed top-0 left-0 bottom-0 w-72 bg-white z-[60] lg:hidden flex flex-col"
             >
               <div className="p-5 border-b border-warm-200/50 flex items-center justify-between">
                 <span className="text-lg font-extrabold tracking-tight text-warm-900">
@@ -136,7 +192,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                   <X className="w-4 h-4 text-warm-500" />
                 </button>
               </div>
-              <nav className="flex-1 p-3 space-y-1">
+              <nav className="flex-1 p-3 space-y-0.5 overflow-y-auto">
                 {NAV_ITEMS.map((item) => {
                   const isActive = pathname === item.href;
                   return (
@@ -159,9 +215,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                   );
                 })}
               </nav>
-              <div className="p-3 border-t border-warm-200/50">
+              <div className="p-3 border-t border-warm-200/50 space-y-2">
+                <div className="px-3 py-2">
+                  <p className="text-xs font-semibold text-warm-900">{admin.name}</p>
+                  <p className="text-[10px] text-warm-500">{admin.email}</p>
+                </div>
                 <button
-                  onClick={() => signOut({ callbackUrl: "/admin/login" })}
+                  onClick={logout}
                   className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-warm-500 hover:bg-red-50 hover:text-red-600 transition-colors cursor-pointer"
                 >
                   <LogOut className="w-5 h-5" />
@@ -183,13 +243,16 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           >
             <MenuIcon className="w-5 h-5 text-warm-700" />
           </button>
+          <div>
+            <h1 className="text-lg font-bold text-warm-900">{currentPage}</h1>
+          </div>
           <div className="flex-1" />
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary text-sm font-semibold">
-              A
+            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-[#cc1530] flex items-center justify-center text-white text-sm font-bold shadow-sm">
+              {admin.name.charAt(0).toUpperCase()}
             </div>
             <span className="text-sm font-medium text-warm-700 hidden md:inline">
-              Admin
+              {admin.name}
             </span>
           </div>
         </header>

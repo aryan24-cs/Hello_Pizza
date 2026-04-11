@@ -23,6 +23,17 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Verify all menu items exist to prevent Foreign Key failures
+    const validMenuItems = new Set<string>();
+    const menuItemIds = items.map((i: any) => i.menuItemId).filter(Boolean);
+    if (menuItemIds.length > 0) {
+      const existingItems = await prisma.menuItem.findMany({
+        where: { id: { in: menuItemIds } },
+        select: { id: true }
+      });
+      existingItems.forEach(i => validMenuItems.add(i.id));
+    }
+
     // Calculate totals
     let subtotal = 0;
     const orderItems = items.map(
@@ -42,7 +53,7 @@ export async function POST(request: NextRequest) {
           (item.basePrice + item.variantPrice + item.addonsPrice) * item.quantity;
         subtotal += itemTotal;
         return {
-          menuItemId: item.menuItemId,
+          menuItemId: item.menuItemId && validMenuItems.has(item.menuItemId) ? item.menuItemId : null,
           itemName: item.itemName,
           itemType: item.itemType,
           variantName: item.variantName,
@@ -154,18 +165,58 @@ export async function POST(request: NextRequest) {
     // Increment totalOrders on menu items
     for (const item of items) {
       if (item.menuItemId) {
-        await prisma.menuItem.update({
-          where: { id: item.menuItemId },
-          data: { totalOrders: { increment: item.quantity } },
-        });
+        try {
+          // Verify it exists first to avoid crashing if frontend uses mock menu items
+          const exists = await prisma.menuItem.findUnique({
+             where: { id: item.menuItemId }
+          });
+          if (exists) {
+            await prisma.menuItem.update({
+              where: { id: item.menuItemId },
+              data: { totalOrders: { increment: item.quantity } },
+            });
+          }
+        } catch (updateErr) {
+          console.warn("Could not increment menuItem stats:", updateErr);
+        }
       }
     }
+
+    // Send confirmation email asynchronously (don't await it so we don't slow down checkout)
+    const { sendOrderConfirmationEmail } = await import("@/lib/email");
+    sendOrderConfirmationEmail(order).catch(err => {
+      console.error("Order confirmation email failed:", err);
+    });
 
     return NextResponse.json(order, { status: 201 });
   } catch (error) {
     console.error("Error creating order:", error);
     return NextResponse.json(
       { error: "Failed to create order" },
+      { status: 500 }
+    );
+  }
+}
+
+export async function GET(request: NextRequest) {
+  try {
+    const orders = await prisma.order.findMany({
+      orderBy: { placedAt: "desc" },
+      include: {
+        items: {
+          include: { addOns: true },
+        },
+        assignedStaff: {
+          select: { name: true, role: true }
+        }
+      },
+    });
+
+    return NextResponse.json(orders);
+  } catch (error) {
+    console.error("Error fetching orders:", error);
+    return NextResponse.json(
+      { error: "Failed to fetch orders" },
       { status: 500 }
     );
   }

@@ -463,7 +463,7 @@ export default function CartPage() {
             </div>
 
             {/* Bill Summary */}
-            <div className="bg-warm-900 text-white rounded-[2rem] p-8 shadow-xl relative overflow-hidden">
+            <div id="order-summary-section" className="bg-warm-900 text-white rounded-[2rem] p-8 shadow-xl relative overflow-hidden scroll-mt-32">
               {/* Background abstract element */}
               <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-2xl" />
               
@@ -536,6 +536,20 @@ export default function CartPage() {
 
           </div>
         </div>
+      </div>
+
+      {/* Sticky Mobile Summary Button */}
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 p-4 bg-white border-t border-warm-200 z-50 flex items-center justify-between gap-4 shadow-[0_-8px_30px_rgb(0,0,0,0.08)]">
+        <div className="flex flex-col">
+          <span className="text-[10px] font-bold text-warm-400 uppercase tracking-widest">Grand Total</span>
+          <span className="text-xl font-black text-warm-900">₹{grandTotal}</span>
+        </div>
+        <button 
+          onClick={() => document.getElementById('order-summary-section')?.scrollIntoView({ behavior: 'smooth' })}
+          className="flex-1 bg-warm-900 text-white py-4 rounded-2xl font-bold flex items-center justify-center gap-2 active:scale-95 transition-all"
+        >
+          View Summary <ChevronRight className="w-4 h-4" />
+        </button>
       </div>
     </div>
   );

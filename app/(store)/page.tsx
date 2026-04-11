@@ -173,6 +173,33 @@ const USP_ITEMS = [
   { icon: Truck, title: "Free Delivery", desc: "On orders ₹499+" },
 ];
 
+const ADS_DATA = [
+  {
+    id: 1,
+    image: "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&q=80&w=800&h=800",
+    title: "Spicy Paneer Volcano",
+    tag: "NEW 🔥",
+  },
+  {
+    id: 2,
+    image: "https://images.unsplash.com/photo-1604382354936-07c5d9983bd3?auto=format&fit=crop&q=80&w=800&h=800",
+    title: "Buy 1 Get 1 Free",
+    tag: "OFFER ✨",
+  },
+  {
+    id: 3,
+    image: "https://images.unsplash.com/photo-1593560708920-61dd98c46a4e?auto=format&fit=crop&q=80&w=800&h=800",
+    title: "Midnight Craving",
+    tag: "20% OFF",
+  },
+  {
+    id: 4,
+    image: "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&q=80&w=800&h=800",
+    title: "Classic Pepperoni",
+    tag: "BEST SELLER",
+  }
+];
+
 // ─── Animated Section Wrapper ─────────────────────────────────
 function FadeInSection({
   children,
@@ -207,105 +234,244 @@ export default function HomePage() {
   const { scrollY } = useScroll();
   const yParallax = useTransform(scrollY, [0, 500], [0, 150]);
 
+  // Dynamic state
+  const [categories, setCategories] = useState<any[]>(CATEGORIES);
+  const [adsData, setAdsData] = useState<any[]>(ADS_DATA);
+
+  useEffect(() => {
+    // Fetch live categories and ads from the new DB APIs
+    const fetchLiveDbData = async () => {
+      try {
+        const [catRes, heroRes] = await Promise.all([
+          fetch("/api/categories"),
+          fetch("/api/admin/hero-slides")
+        ]);
+
+        if (catRes.ok) {
+          const catData = await catRes.json();
+          if (catData.length > 0) {
+            // Map the Icon string to an actual lucide icon or fallback
+            // since DB doesn't store components
+            const mappedCat = catData.map((c: any) => ({
+              id: c.id,
+              name: c.name,
+              icon: Pizza, // fallback icon since we don't dynamically load lucide icons from DB yet
+            }));
+            setCategories(mappedCat);
+          }
+        }
+
+        if (heroRes.ok) {
+          const heroData = await heroRes.json();
+          const activeHeroes = heroData.filter((h: any) => h.isActive);
+          if (activeHeroes.length > 0) {
+            setAdsData(activeHeroes);
+          }
+        }
+      } catch (err) {
+        console.error("Failed to fetch live home data:", err);
+      }
+    };
+    fetchLiveDbData();
+  }, []);
+
+  useEffect(() => {
+    const container = document.getElementById("ads-gallery");
+    if (!container) return;
+    
+    let animationId: number;
+    
+    const scrollStep = () => {
+      if (container.matches(":hover") || container.matches(":active") || container.dataset.isDown === "true") {
+        animationId = requestAnimationFrame(scrollStep);
+        return;
+      }
+      
+      const maxScroll = container.scrollWidth - container.clientWidth;
+      if (container.scrollLeft >= maxScroll - 50) {
+        container.scrollLeft = 0;
+      } else {
+        container.scrollLeft += 1;
+      }
+      
+      animationId = requestAnimationFrame(scrollStep);
+    };
+    
+    animationId = requestAnimationFrame(scrollStep);
+    return () => cancelAnimationFrame(animationId);
+  }, [adsData]);
+
   return (
     <div className="flex flex-col pb-24 md:pb-0">
-      {/* ═══ Hero Section (Full Width Background) ═══ */}
-      <div className="relative w-full overflow-hidden">
-        {/* Doodle Background Pattern — Full Width behind the card */}
-        <div 
-          className="absolute inset-0 z-0 opacity-[0.18] pointer-events-none mix-blend-multiply" 
-          style={{ 
-            backgroundImage: "url('/doodle-pattern.png')", 
-            backgroundSize: "400px", 
-            backgroundRepeat: "repeat" 
-          }} 
+      {/* ═══ Hero Section (Premium Layout) ═══ */}
+      <section className="relative w-full min-h-[80vh] flex items-center pt-24 pb-12 overflow-hidden bg-warm-900 border-b-4 border-primary">
+        <div className="absolute inset-0 z-0">
+          <Image
+            src="https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&q=80&w=2000&h=1200"
+            alt="Premium Pizza Background"
+            fill
+            priority
+            sizes="100vw"
+            className="object-cover opacity-60 mix-blend-overlay"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-black via-black/80 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-black/50" />
+        </div>
+
+        {/* Floating Abstract Shapes */}
+        <motion.div 
+          animate={{ rotate: 360 }} transition={{ duration: 100, repeat: Infinity, ease: "linear" }}
+          className="absolute -top-1/2 -right-1/4 w-[1000px] h-[1000px] bg-primary/20 rounded-full blur-[150px] pointer-events-none mix-blend-screen z-0" 
         />
         
-        <section className="relative z-10 px-4 md:px-6 lg:px-8 max-w-7xl mx-auto w-full pt-6 pb-4">
+        <div className="relative z-10 px-4 md:px-6 lg:px-8 max-w-7xl mx-auto w-full grid lg:grid-cols-2 gap-12 items-center">
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, ease: [0.25, 1, 0.5, 1] }}
-            className="relative rounded-[2rem] overflow-hidden min-h-[380px] md:min-h-[460px] shadow-[0_20px_40px_-15px_rgba(227,24,55,0.15)] group"
+            initial={{ opacity: 0, x: -30 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.8, ease: "easeOut" }}
+            className="pt-10 hidden lg:block"
           >
-            {/* Background Image */}
-            <motion.div style={{ y: yParallax }} className="absolute inset-x-0 -top-32 -bottom-32 z-0">
-              <Image
-                src={HERO_ITEM.image}
-                alt={HERO_ITEM.title}
-                fill
-                priority
-                sizes="100vw"
-                className="object-cover transition-transform duration-[1.5s] ease-out group-hover:scale-105"
-              />
-            </motion.div>
-
-            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
-            <div className="absolute inset-0 bg-gradient-to-r from-black/60 to-transparent" />
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-white text-sm font-medium mb-6 shadow-[0_8px_32px_rgba(0,0,0,0.3)]">
+              <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
+              {HERO_ITEM.badge}
+            </div>
+            <h1 className="text-5xl md:text-6xl lg:text-7xl font-bold text-white tracking-tight leading-[1.05] mb-6">
+              Handcrafted <br />
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-accent-orange">Perfection</span>
+            </h1>
+            <p className="text-white/80 text-lg md:text-xl leading-relaxed mb-8 max-w-xl font-light">
+              Experience the art of authentic pizza-making. We blend premium ingredients, traditional techniques, and modern flavors.
+            </p>
             
-            {/* Breathing Animated Orbs */}
-            <motion.div 
-              animate={{ 
-                scale: [1, 1.2, 1],
-                opacity: [0.3, 0.5, 0.3],
-                x: [0, 50, 0],
-                y: [0, 30, 0]
-              }}
-              transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
-              className="absolute top-1/4 -left-20 w-80 h-80 bg-primary/30 rounded-full blur-[100px] pointer-events-none mix-blend-screen" 
-            />
-            <motion.div 
-              animate={{ 
-                scale: [1, 1.3, 1],
-                opacity: [0.2, 0.4, 0.2],
-                x: [0, -40, 0],
-                y: [0, -50, 0]
-              }}
-              transition={{ duration: 10, repeat: Infinity, ease: "easeInOut", delay: 1 }}
-              className="absolute bottom-1/4 -right-20 w-96 h-96 bg-accent-orange/20 rounded-full blur-[120px] pointer-events-none mix-blend-screen" 
-            />
-
-            {/* Content */}
-            <div className="relative z-10 h-full flex flex-col justify-end p-6 md:p-10 lg:p-12">
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.3, duration: 0.5 }}
-                className="max-w-lg"
-              >
-                <span className="inline-block bg-primary text-white px-3.5 py-1 rounded-full text-xs font-semibold tracking-wider uppercase mb-4">
-                  {HERO_ITEM.badge}
-                </span>
-
-                <h1 className="font-[family-name:var(--font-display)] text-3xl md:text-4xl lg:text-5xl font-bold text-white tracking-tight leading-tight mb-3">
-                  {HERO_ITEM.title}
-                </h1>
-
-                <p className="text-white/80 text-sm md:text-base leading-relaxed mb-6 max-w-md">
-                  {HERO_ITEM.description}
-                </p>
-
-                <div className="flex items-center gap-4">
-                  <Link href="/menu">
-                    <motion.button
-                      className="relative overflow-hidden flex items-center gap-2 bg-white text-primary px-7 py-3.5 rounded-xl font-bold hover:text-white hover:bg-primary transition-all duration-300 group cursor-pointer shadow-[0_8px_30px_rgb(0,0,0,0.12)] hover:shadow-[var(--shadow-button-hover)]"
-                      whileTap={{ scale: 0.96 }}
-                      whileHover={{ y: -2 }}
-                      suppressHydrationWarning={true}
-                    >
-                      Order Now — ₹{HERO_ITEM.price}
-                      <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
-                    </motion.button>
-                  </Link>
-                  <span className="text-white/50 line-through text-lg">
-                    ₹{HERO_ITEM.originalPrice}
+            <div className="flex flex-wrap items-center gap-4">
+              <Link href="/menu">
+                <motion.button
+                  className="relative overflow-hidden group bg-primary text-white px-8 py-4 rounded-full font-bold shadow-[0_0_40px_-10px_rgba(227,24,55,0.8)] hover:shadow-[0_0_60px_-15px_rgba(227,24,55,1)] transition-all duration-300"
+                  whileTap={{ scale: 0.98 }}
+                >
+                  <span className="relative z-10 flex items-center gap-2">
+                    Order Now
+                    <ChevronRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
                   </span>
+                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700 ease-in-out" />
+                </motion.button>
+              </Link>
+              <Link href="/menu">
+                <motion.button
+                  className="px-8 py-4 rounded-full font-bold text-white bg-white/10 backdrop-blur-md border border-white/20 hover:bg-white/20 transition-colors shadow-[0_8px_32px_rgba(0,0,0,0.3)]"
+                  whileTap={{ scale: 0.98 }}
+                >
+                  View Menu
+                </motion.button>
+              </Link>
+            </div>
+            
+            <div className="mt-12 flex items-center gap-6 text-white/60">
+              <div className="flex -space-x-4">
+                {[1, 2, 3, 4].map(i => (
+                  <div key={i} className="w-10 h-10 rounded-full border-2 border-black bg-warm-800 flex items-center justify-center overflow-hidden">
+                    <Image src={`https://i.pravatar.cc/100?img=${i+10}`} alt="User" width={40} height={40} />
+                  </div>
+                ))}
+              </div>
+              <div className="text-sm">
+                <p className="text-white font-bold">10,000+ Happy Customers</p>
+                <div className="flex text-amber-400 mt-1">
+                  {[1, 2, 3, 4, 5].map(s => <Star key={s} className="w-3.5 h-3.5 fill-current" />)}
                 </div>
-              </motion.div>
+              </div>
             </div>
           </motion.div>
-        </section>
-      </div>
+          
+          {/* Right side Auto-Scrolling Ads Gallery */}
+          <motion.div
+            initial={{ opacity: 0, x: 50, rotate: -2 }}
+            animate={{ opacity: 1, x: 0, rotate: 0 }}
+            transition={{ duration: 1, delay: 0.2, type: "spring", stiffness: 80 }}
+            className="relative w-full lg:w-auto overflow-hidden rounded-[3rem] border border-white/10 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.5)] bg-white/5 backdrop-blur-sm mx-auto"
+          >
+            <div 
+              id="ads-gallery"
+              className="relative w-full h-[450px] lg:w-[500px] lg:h-[550px] flex items-center overflow-x-auto scrollbar-hide cursor-grab active:cursor-grabbing"
+              style={{ scrollBehavior: "auto" }}
+              onMouseDown={(e) => {
+                const el = e.currentTarget;
+                el.dataset.isDown = "true";
+                el.dataset.startX = (e.pageX - el.offsetLeft).toString();
+                el.dataset.scrollLeft = el.scrollLeft.toString();
+              }}
+              onMouseLeave={(e) => {
+                const el = e.currentTarget;
+                el.dataset.isDown = "false";
+              }}
+              onMouseUp={(e) => {
+                const el = e.currentTarget;
+                el.dataset.isDown = "false";
+              }}
+              onMouseMove={(e) => {
+                const el = e.currentTarget;
+                if (el.dataset.isDown !== "true") return;
+                e.preventDefault();
+                const startX = parseFloat(el.dataset.startX || "0");
+                const scrollLeft = parseFloat(el.dataset.scrollLeft || "0");
+                const x = e.pageX - el.offsetLeft;
+                const walk = (x - startX) * 1.5; // Scroll speed factor
+                el.scrollLeft = scrollLeft - walk;
+              }}
+            >
+              <div
+                className="flex items-center gap-6 px-6"
+                style={{ width: "max-content", paddingRight: "24px" }}
+              >
+                {/* Loop highly dynamically so it spans perfectly */}
+                {[...adsData, ...adsData, ...adsData].map((ad, idx) => (
+                  <div 
+                    key={`${ad.id}-${idx}`} 
+                    className="relative w-[80vw] max-w-[380px] h-[400px] lg:h-[480px] flex-shrink-0 rounded-[2rem] overflow-hidden group cursor-pointer border border-white/20 hover:border-primary/50 transition-colors"
+                  >
+                    <Image
+                      src={ad.image || ad.imageUrl}
+                      alt={ad.title}
+                      fill
+                      sizes="(max-width: 768px) 100vw, 400px"
+                      className="object-cover transition-transform duration-[2s] ease-out group-hover:scale-105 group-hover:-rotate-1"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent opacity-90 transition-opacity group-hover:opacity-100" />
+                    
+                    <div className="absolute top-6 left-6">
+                      <span className="bg-primary/95 shadow-[0_4px_20px_rgba(227,24,55,0.5)] backdrop-blur-md text-white px-4 py-1.5 rounded-full text-xs font-bold tracking-wider uppercase border border-white/20">
+                        {ad.tag}
+                      </span>
+                    </div>
+                    
+                    <div className="absolute bottom-8 left-6 right-6">
+                      <h3 className="text-white text-3xl font-bold leading-tight mb-4">
+                        {ad.title}
+                      </h3>
+                      <div className="flex items-center justify-center gap-2 bg-white text-warm-900 px-5 py-3 rounded-xl text-sm font-bold w-max group-hover:bg-primary group-hover:text-white transition-colors shadow-lg">
+                        Explore Now <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </motion.div>
+          
+          {/* Mobile CTA */}
+          <motion.div 
+            initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 }}
+            className="lg:hidden col-span-1 flex justify-center pt-6 pb-2"
+          >
+            <button 
+              onClick={() => document.getElementById('categories-section')?.scrollIntoView({behavior: 'smooth'})} 
+              className="px-8 py-4 w-[80vw] max-w-[380px] rounded-2xl font-bold text-white bg-primary shadow-[0_8px_30px_rgba(227,24,55,0.4)] hover:shadow-primary/60 flex items-center justify-center gap-2 active:scale-95 transition-all outline-none"
+            >
+              Explore Varieties <ChevronRight className="w-5 h-5" />
+            </button>
+          </motion.div>
+        </div>
+      </section>
 
       {/* ═══ USP Marquee ═══ */}
       <section className="w-full py-8 bg-white border-y border-warm-200/50 overflow-hidden">
@@ -336,36 +502,45 @@ export default function HomePage() {
       </section>
 
       {/* ═══ Categories ═══ */}
-      <FadeInSection className="px-4 md:px-6 lg:px-8 max-w-7xl mx-auto w-full py-6">
-        <div className="flex items-center justify-between mb-5">
-          <h2 className="text-xl md:text-2xl font-bold tracking-tight text-warm-900">
-            What are you craving?
+      <div id="categories-section" className="scroll-mt-24" />
+      <FadeInSection className="max-w-7xl mx-auto w-full py-16 px-4 md:px-6 lg:px-8">
+        <div className="text-center mb-10">
+          <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight text-warm-900 mb-4">
+            Premium Selections
           </h2>
+          <p className="text-warm-500 max-w-2xl mx-auto text-sm md:text-base">
+            Discover our carefully curated menu, featuring everything from classic stone-baked pizzas to gourmet desserts.
+          </p>
         </div>
 
-        <div className="grid grid-cols-4 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-3">
-          {CATEGORIES.map((cat, i) => (
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-8 gap-4 lg:gap-6">
+          {categories.map((cat, i) => {
+            const IconComponent = cat.icon || Pizza;
+            return (
             <motion.div
               key={cat.id}
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
               transition={{ delay: 0.1 + i * 0.05 }}
+              whileHover={{ y: -8 }}
+              className="h-full"
             >
-              <Link href={`/menu?category=${cat.id}`}>
-                <div className="relative flex flex-col items-center justify-center p-3 md:p-4 bg-white/60 backdrop-blur-md rounded-2xl border border-white/80 cursor-pointer hover:border-primary/30 transition-all group overflow-hidden"
-                  style={{ boxShadow: "var(--shadow-card)" }}
-                >
-                  <div className="absolute inset-0 bg-gradient-to-br from-white/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
-                  <div className="w-12 h-12 md:w-14 md:h-14 rounded-xl bg-gradient-to-br from-primary/5 to-accent-orange/5 flex items-center justify-center mb-2 group-hover:scale-110 group-hover:-rotate-6 transition-transform duration-500 ease-[cubic-bezier(0.25,1,0.5,1)]">
-                    <cat.icon className="w-6 h-6 md:w-7 md:h-7 text-primary/80" strokeWidth={1.5} />
+              <Link href={`/menu?category=${cat.id}`} className="block h-full">
+                <div className="relative flex flex-col items-center justify-center py-6 px-4 bg-white/80 backdrop-blur-md rounded-3xl cursor-pointer transition-all duration-300 group overflow-hidden border border-warm-200/60 hover:border-primary/40 shadow-sm hover:shadow-[0_24px_48px_-12px_rgba(227,24,55,0.18)]">
+                  {/* Subtle background glow on hover */}
+                  <div className="absolute inset-0 bg-gradient-to-b from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
+                  
+                  <div className="relative z-10 w-16 h-16 md:w-20 md:h-20 rounded-2xl bg-warm-50/80 flex items-center justify-center mb-4 group-hover:scale-110 group-hover:rotate-[-5deg] group-hover:shadow-[0_12px_24px_-8px_rgba(227,24,55,0.3)] transition-all duration-500 ease-out border border-warm-100 group-hover:border-primary/20 group-hover:bg-white">
+                    <IconComponent className="w-7 h-7 md:w-8 md:h-8 text-warm-700 group-hover:text-primary transition-colors duration-300" strokeWidth={1.5} />
                   </div>
-                  <span className="text-xs md:text-sm font-medium text-warm-700 text-center leading-tight group-hover:text-primary transition-colors">
+                  <span className="relative z-10 text-sm md:text-base font-bold text-warm-800 text-center group-hover:text-primary transition-colors">
                     {cat.name}
                   </span>
                 </div>
               </Link>
             </motion.div>
-          ))}
+          )})}
         </div>
       </FadeInSection>
 
@@ -412,7 +587,7 @@ export default function HomePage() {
           <div className="absolute bottom-0 left-0 w-48 h-48 bg-black/10 rounded-full translate-y-1/2 -translate-x-1/4 blur-2xl" />
 
           <div className="relative z-10 max-w-md">
-            <h2 className="font-[family-name:var(--font-display)] text-2xl md:text-3xl font-bold tracking-tight mb-3">
+            <h2 className="text-2xl md:text-3xl font-bold tracking-tight mb-3">
               Hungry? We&apos;ve got you covered
             </h2>
             <p className="text-white/80 mb-6 text-sm md:text-base leading-relaxed">
@@ -440,11 +615,11 @@ export default function HomePage() {
         <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
             <div className="text-left">
-              <h2 className="font-[family-name:var(--font-display)] text-3xl md:text-4xl font-bold tracking-tight text-warm-900 mb-3">
+              <h2 className="text-3xl md:text-4xl font-bold tracking-tight text-warm-900 mb-3">
                 Wall of Love
               </h2>
               <div className="flex items-center gap-2">
-                <div className="flex items-center gap-1">
+               <div className="flex items-center gap-1">
                   {[1, 2, 3, 4, 5].map((i) => (
                     <Star
                       key={i}

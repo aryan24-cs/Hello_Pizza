@@ -133,6 +133,8 @@ model Order {
   syncedAt               DateTime?
   createdAt              DateTime    @default(now())
   updatedAt              DateTime    @updatedAt
+  assignedStaffId        String?
+  assignedStaff          Staff?      @relation(fields: [assignedStaffId], references: [id])
   items                  OrderItem[]
 }
 
@@ -240,12 +242,61 @@ model FeaturedItem {
 model AdminUser {
   id           String    @id @default(uuid())
   email        String    @unique
-  passwordHash String
+  passwordHash String?
   name         String
+  role         String    @default("ADMIN")
   isActive     Boolean   @default(true)
   lastLogin    DateTime?
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
+}
+
+model OtpToken {
+  id        String   @id @default(uuid())
+  email     String
+  otpHash   String
+  attempts  Int      @default(0)
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([email, used])
+}
+
+model Staff {
+  id             String      @id @default(uuid())
+  name           String
+  phone          String
+  email          String?
+  role           StaffRole   @default(DELIVERY)
+  avatar         String?
+  isActive       Boolean     @default(true)
+  ordersHandled  Int         @default(0)
+  rating         Float       @default(5.0)
+  joinedAt       DateTime    @default(now())
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  assignedOrders Order[]
+}
+
+enum StaffRole {
+  DELIVERY
+  KITCHEN
+  MANAGER
+}
+
+model HeroSlide {
+  id           String   @id @default(uuid())
+  title        String
+  description  String?
+  imageUrl     String
+  tag          String   @default("NEW")
+  discount     String?
+  linkUrl      String?
+  displayOrder Int      @default(0)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 }
 
 model RestaurantSetting {
